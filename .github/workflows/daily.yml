@@ -1,0 +1,39 @@
+name: Daily Web Stories
+on:
+  schedule:
+    - cron: "30 0 * * *"   # रोज़ सुबह 6:00 बजे IST
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "कितनी स्टोरी (0 = पूरी 7)"
+        default: "1"
+      status:
+        description: "publish या draft"
+        type: choice
+        options: [publish, draft]
+        default: publish
+permissions:
+  contents: read
+concurrency:
+  group: storybot
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python main.py
+        env:
+          TZ: Asia/Kolkata
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          POST_STATUS: ${{ github.event.inputs.status || 'publish' }}
+          MAX_STORIES: ${{ github.event.inputs.max || '0' }}

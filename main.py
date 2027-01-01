@@ -3,6 +3,7 @@ import base64
 import io
 import json
 import os
+import random
 import sys
 import time
 import uuid
@@ -201,6 +202,13 @@ def publish(wp, cat, story, publish_at):
         raise
 
 
+def jitter(hhmm, spread=20):
+    """रोज़ समय थोड़ा अलग रहे।"""
+    h, m = map(int, hhmm.split(":"))
+    total = max(0, min(1439, h * 60 + m + random.randint(-spread, spread)))
+    return f"{total // 60:02d}:{total % 60:02d}"
+
+
 def main():
     load_env()
     with open(os.path.join(HERE, "config.json"), encoding="utf-8") as f:
@@ -222,7 +230,7 @@ def main():
                 story = write_story(cat, cfg, done[:150])
                 slot = bot_today + made
                 times = cfg["publish_times"]
-                result = publish(wp, cat, story, times[slot] if slot < len(times) else "")
+                result = publish(wp, cat, story, jitter(times[slot]) if slot < len(times) else "")
                 done.insert(0, story["title"])
                 made += 1
                 print(f"बन गई [{result['status']}] {story['title']} -> {result['link']}")
